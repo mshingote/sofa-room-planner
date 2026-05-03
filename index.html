@@ -1,0 +1,1317 @@
+<!DOCTYPE html>
+<html lang="en" itemscope itemtype="https://schema.org/WebApplication">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Sofa Room Planner - Check Sofa Fit Before You Buy | Free Online Tool</title>
+    <meta name="description" content="Free 3D sofa room planner. Visualize how your sofa fits in your room before buying. Enter room dimensions, sofa size in inches, drag to move, check clearance. No signup required.">
+    <meta name="keywords" content="3D sofa planner, room planner, sofa fit calculator, couch size checker, furniture placement tool, living room layout, sofa dimensions, will sofa fit, room size calculator, 3D room visualizer, furniture space planner, sofa clearance calculator">
+    <meta name="author" content="3D Sofa Room Planner">
+    <meta name="robots" content="index, follow">
+    <meta name="theme-color" content="#1a1a2e">
+    <link rel="canonical" href="">
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="3D Sofa Room Planner - Check Sofa Fit Before You Buy">
+    <meta property="og:description" content="Free 3D tool to visualize sofa placement in your room. Enter dimensions in inches, drag sofas, check wall clearance. Works offline, no signup needed.">
+    <meta property="og:site_name" content="3D Sofa Room Planner">
+    <meta property="og:locale" content="en_US">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="3D Sofa Room Planner - Free Furniture Fit Calculator">
+    <meta name="twitter:description" content="Will your sofa fit? Check in 3D before you buy. Enter room and sofa dimensions, visualize placement, measure clearance. Free, no signup.">
+
+    <!-- Schema.org structured data -->
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "3D Sofa Room Planner",
+        "description": "Free interactive 3D tool to check if your sofa fits in your room. Enter room dimensions and sofa size in inches, drag to position, rotate, and measure wall clearance before buying.",
+        "applicationCategory": "DesignApplication",
+        "operatingSystem": "Any",
+        "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "USD"
+        },
+        "featureList": [
+            "3D room visualization with L-shaped walls",
+            "Two sofa placement (3-seater and 2-seater)",
+            "Custom dimensions in inches",
+            "Drag and drop sofa positioning",
+            "Collision detection between furniture",
+            "Wall clearance measurement",
+            "Inch-by-inch measurement grid",
+            "Ruler markings relative to walls",
+            "Rotate and snap to wall",
+            "Works offline - no internet needed after load"
+        ],
+        "browserRequirements": "Requires WebGL support"
+    }
+    </script>
+
+    <!-- FAQ structured data for rich snippets -->
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {
+                "@type": "Question",
+                "name": "How do I check if my sofa will fit in my room?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Enter your room dimensions (wall width, depth, height) in inches, then enter your sofa dimensions (length, width, height). The 3D visualizer shows exactly how the sofa fits with measurement rulers and wall clearance indicators."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "Can I place two sofas in the room?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Yes, the planner supports both a 3-seater and 2-seater sofa. Each can be individually sized, positioned, and rotated. The tool prevents sofas from overlapping each other."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "What units does the sofa room planner use?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "All measurements are in inches. The default room is 240 x 120 inches (20ft x 10ft). Rulers and grid lines show measurements in inches with markings every 5 inches."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "Does this tool work offline?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "After the initial page load, the 3D sofa planner works entirely in your browser with no server needed. All calculations are done locally using JavaScript and WebGL."
+                }
+            }
+        ]
+    }
+    </script>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: #1a1a2e; color: #eee; overflow: hidden; height: 100vh; }
+        #three-container { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+        #controls-panel {
+            position: absolute; top: 10px; left: 10px; width: 280px;
+            background: rgba(22,33,62,0.95); border: 1px solid #0f3460;
+            border-radius: 8px; padding: 12px; z-index: 100;
+            max-height: calc(100vh - 20px); overflow-y: auto;
+            backdrop-filter: blur(10px);
+            transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.25s ease;
+            will-change: transform, opacity;
+        }
+        #controls-panel.unpinned {
+            transform: translateX(-250px);
+            opacity: 0.5;
+        }
+        #controls-panel.unpinned:hover {
+            transform: translateX(0);
+            opacity: 1;
+        }
+        #controls-panel::-webkit-scrollbar { width: 4px; }
+        #controls-panel::-webkit-scrollbar-thumb { background: #0f3460; border-radius: 2px; }
+        .panel-header {
+            color: #e94560; font-weight: 700; font-size: 0.95rem; margin-bottom: 8px;
+            border-bottom: 1px solid #0f3460; padding-bottom: 6px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .pin-btn {
+            background: none; border: 1px solid #0f3460; color: #a3d8f4;
+            font-size: 0.75rem; padding: 2px 8px; border-radius: 4px; cursor: pointer;
+            transition: all 0.2s;
+        }
+        .pin-btn:hover { border-color: #e94560; color: #e94560; }
+        .pin-btn.pinned { background: rgba(233,69,96,0.2); border-color: #e94560; color: #e94560; }
+        .section-title { color: #a3d8f4; font-size: 0.72rem; font-weight: 600; margin: 10px 0 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .form-label { color: #a3d8f4; font-size: 0.72rem; margin-bottom: 2px; }
+        .form-control, .form-select {
+            background: #1a1a2e; border-color: #0f3460; color: #eee;
+            font-size: 0.8rem; padding: 4px 8px; height: 30px;
+        }
+        .form-control:focus, .form-select:focus { background: #1a1a2e; color: #eee; border-color: #e94560; box-shadow: 0 0 0 0.15rem rgba(233,69,96,0.25); }
+        .btn-sm { font-size: 0.72rem; padding: 4px 10px; }
+        .btn-primary { background: #e94560; border-color: #e94560; }
+        .btn-primary:hover { background: #c23152; border-color: #c23152; }
+        .btn-outline-light { border-color: #445; color: #ccc; }
+        .btn-outline-light:hover { background: #e94560; border-color: #e94560; color: #fff; }
+        .sofa-selector { display: flex; gap: 6px; margin-bottom: 8px; }
+        .sofa-tab {
+            flex: 1; text-align: center; padding: 6px 8px; border-radius: 6px;
+            cursor: pointer; font-size: 0.75rem; font-weight: 600;
+            border: 2px solid #0f3460; transition: all 0.2s;
+        }
+        .sofa-tab:hover { border-color: #e94560; }
+        .sofa-tab.active-3seat { border-color: #e94560; background: rgba(233,69,96,0.15); color: #e94560; }
+        .sofa-tab.active-2seat { border-color: #4ecdc4; background: rgba(78,205,196,0.15); color: #4ecdc4; }
+        .sofa-label { font-size: 0.65rem; color: #888; margin-top: 2px; }
+        #info-panel {
+            position: absolute; bottom: 10px; left: 10px; right: 10px;
+            background: rgba(22,33,62,0.9); border: 1px solid #0f3460;
+            border-radius: 8px; padding: 8px 14px; z-index: 100;
+            display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+            font-size: 0.75rem; backdrop-filter: blur(10px);
+        }
+        .info-item { color: #a3d8f4; white-space: nowrap; }
+        .info-item span { color: #eee; font-weight: 600; }
+        .help-text { font-size: 0.62rem; color: #778; margin-top: 8px; line-height: 1.4; }
+        .collapse-section { overflow: hidden; transition: max-height 0.35s cubic-bezier(0.4, 0, 0.2, 1); max-height: 300px; }
+        .collapse-section.collapsed { max-height: 0; }
+        .section-header {
+            display: flex; justify-content: space-between; align-items: center;
+            cursor: pointer; user-select: none;
+        }
+        .section-header .toggle-icon { font-size: 0.7rem; color: #a3d8f4; transition: transform 0.3s; }
+        .section-header .toggle-icon.rotated { transform: rotate(-90deg); }
+    </style>
+</head>
+<body>
+    <!-- SEO: Semantic content for crawlers (visually hidden, accessible) -->
+    <header style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden;" aria-hidden="false">
+        <h1>3D Sofa Room Planner - Free Online Furniture Fit Calculator</h1>
+        <nav aria-label="Page features">
+            <h2>Features</h2>
+            <ul>
+                <li>Interactive 3D room visualization with L-shaped corner walls</li>
+                <li>Place and move a 3-seater sofa and 2-seater sofa</li>
+                <li>Custom room dimensions in inches (width, depth, height)</li>
+                <li>Custom sofa dimensions (length, width, height)</li>
+                <li>Drag and drop furniture positioning</li>
+                <li>Collision detection - sofas cannot overlap or go through walls</li>
+                <li>Wall clearance measurement in inches</li>
+                <li>1-inch measurement grid on floor and walls</li>
+                <li>Ruler markings showing distance from wall corner</li>
+                <li>Rotate sofas 90 degrees, snap to wall, center on wall</li>
+                <li>Keyboard arrow keys to nudge sofa position</li>
+                <li>Orbit camera with zoom, pan, and rotate controls</li>
+                <li>Works on desktop browsers with WebGL support</li>
+                <li>No account or signup required - completely free</li>
+                <li>All calculations done in browser - works offline</li>
+            </ul>
+        </nav>
+        <article>
+            <h2>How to Use the 3D Sofa Room Planner</h2>
+            <p>Enter your room wall dimensions in inches (default is 20ft x 10ft x 10ft = 240 x 120 x 120 inches). Then set your sofa dimensions for the 3-seater and 2-seater. The 3D view shows both sofas in the room with L-shaped corner walls. Drag sofas to reposition, use arrow keys for precise placement, and check the wall clearance indicator to ensure adequate space. Enable the measurement grid to see inch-by-inch lines on the floor and walls. The ruler strips on each sofa show their exact distance from the corner walls.</p>
+            <h2>Common Sofa Sizes</h2>
+            <p>Standard 3-seater sofa: 84-90 inches long, 35-40 inches deep, 30-36 inches tall. Standard 2-seater loveseat: 52-68 inches long, 30-36 inches deep, 28-34 inches tall. Always measure your actual sofa and doorways before purchasing.</p>
+            <h2>Room Planning Tips</h2>
+            <p>Leave at least 18 inches of clearance between sofa and wall for walkways. Allow 14-18 inches between sofa and coffee table. Keep 36 inches minimum for main traffic paths. This tool helps you visualize all these clearances in 3D before committing to a purchase.</p>
+        </article>
+    </header>
+
+    <div id="three-container"></div>
+
+    <noscript>
+        <div style="padding:40px;text-align:center;font-family:Arial,sans-serif;background:#1a1a2e;color:#eee;min-height:100vh;">
+            <h1>3D Sofa Room Planner</h1>
+            <p>This interactive 3D sofa placement tool requires JavaScript and WebGL to run.</p>
+            <p>Please enable JavaScript in your browser to use the furniture fit calculator.</p>
+            <h2>What This Tool Does</h2>
+            <p>Enter your room dimensions and sofa sizes in inches. The 3D visualizer shows exactly how your furniture fits, with measurement grids, rulers, and wall clearance indicators. Supports 3-seater and 2-seater sofas with drag-and-drop positioning.</p>
+        </div>
+    </noscript>
+
+    <div id="controls-panel">
+        <div class="panel-header">
+            <span>3D Sofa Room Planner</span>
+            <button class="pin-btn pinned" id="btn-pin" title="Pin/Unpin panel">&#128204; Pin</button>
+        </div>
+
+        <div class="section-header" data-target="section-walls">
+            <span class="section-title" style="margin:0;">L-Shape Walls (inches)</span>
+            <span class="toggle-icon">&#9660;</span>
+        </div>
+        <div class="collapse-section" id="section-walls">
+            <div class="row g-1 mb-1 mt-1">
+                <div class="col-4">
+                    <label class="form-label">Back Wall</label>
+                    <input type="number" class="form-control" id="wallWidth" value="240" min="48" max="600">
+                </div>
+                <div class="col-4">
+                    <label class="form-label">Side Wall</label>
+                    <input type="number" class="form-control" id="wallDepth" value="120" min="48" max="600">
+                </div>
+                <div class="col-4">
+                    <label class="form-label">Height</label>
+                    <input type="number" class="form-control" id="wallHeight" value="120" min="36" max="240">
+                </div>
+            </div>
+            <small class="text-muted" style="font-size:0.58rem;">Default: 20ft x 10ft, 10ft tall</small>
+        </div>
+
+        <div class="section-header" data-target="section-sofa">
+            <span class="section-title" style="margin:0;">Sofa Dimensions</span>
+            <span class="toggle-icon">&#9660;</span>
+        </div>
+        <div class="collapse-section" id="section-sofa">
+            <div class="sofa-selector mt-1">
+                <div class="sofa-tab active-3seat" id="tab-3seat" data-sofa="3seat"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#6b4c3b;margin-right:4px;vertical-align:middle;"></span>3-Seater</div>
+                <div class="sofa-tab" id="tab-2seat" data-sofa="2seat"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#2c5f6e;margin-right:4px;vertical-align:middle;"></span>2-Seater</div>
+            </div>
+            <div id="sofa-props">
+                <div class="row g-1 mb-1">
+                    <div class="col-4">
+                        <label class="form-label">Length</label>
+                        <input type="number" class="form-control" id="sofaLength" value="84" min="24" max="200">
+                    </div>
+                    <div class="col-4">
+                        <label class="form-label">Width</label>
+                        <input type="number" class="form-control" id="sofaWidth" value="36" min="18" max="80">
+                    </div>
+                    <div class="col-4">
+                        <label class="form-label">Height</label>
+                        <input type="number" class="form-control" id="sofaHeight" value="34" min="12" max="60">
+                    </div>
+                </div>
+                <div class="sofa-label" id="sofa-desc">3-Seater: 84 x 36 x 34 in</div>
+            </div>
+        </div>
+
+        <div class="section-header" data-target="section-actions">
+            <span class="section-title" style="margin:0;">Actions (selected sofa)</span>
+            <span class="toggle-icon">&#9660;</span>
+        </div>
+        <div class="collapse-section" id="section-actions">
+            <div class="d-grid gap-1 mt-1">
+                <button class="btn btn-primary btn-sm" id="btn-reset">Reset Both to Ideal</button>
+                <div class="row g-1">
+                    <div class="col-6"><button class="btn btn-outline-light btn-sm w-100" id="btn-center">Center on Wall</button></div>
+                    <div class="col-6"><button class="btn btn-outline-light btn-sm w-100" id="btn-snap">Snap to Wall</button></div>
+                </div>
+                <div class="row g-1">
+                    <div class="col-4"><button class="btn btn-outline-light btn-sm w-100" id="btn-rot-left">↺ 90</button></div>
+                    <div class="col-4"><button class="btn btn-outline-light btn-sm w-100" id="btn-rot-right">↻ 90</button></div>
+                    <div class="col-4"><button class="btn btn-outline-light btn-sm w-100" id="btn-corner">Corner</button></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section-header" data-target="section-display">
+            <span class="section-title" style="margin:0;">Display Options</span>
+            <span class="toggle-icon">&#9660;</span>
+        </div>
+        <div class="collapse-section" id="section-display">
+            <div style="margin-top:6px; display:flex; align-items:center; gap:8px;">
+                <input type="checkbox" id="chk-grid" checked style="accent-color:#e94560; width:14px; height:14px; cursor:pointer;">
+                <label for="chk-grid" style="font-size:0.72rem; color:#a3d8f4; cursor:pointer; margin:0;">Room Measurement Grid (1" lines)</label>
+            </div>
+            <div style="margin-top:6px; display:flex; align-items:center; gap:8px;">
+                <input type="checkbox" id="chk-ruler" checked style="accent-color:#4ecdc4; width:14px; height:14px; cursor:pointer;">
+                <label for="chk-ruler" style="font-size:0.72rem; color:#a3d8f4; cursor:pointer; margin:0;">Sofa Edge Rulers (inch markings)</label>
+            </div>
+        </div>
+
+        <div class="help-text" style="background:rgba(15,52,96,0.4); padding:6px 8px; border-radius:4px; border-left:2px solid #e94560;">
+            <b style="color:#e94560;">Controls:</b><br>
+            <b>Rotate view:</b> Left-drag on empty space<br>
+            <b>Pan camera:</b> Right-drag<br>
+            <b>Move sofa:</b> Left-drag on sofa or Arrow keys<br>
+            <b>Zoom:</b> Scroll wheel<br>
+            <b>Fast move:</b> Shift + Arrow (5" steps)<br>
+            Click a sofa to select it.
+        </div>
+    </div>
+
+    <div id="info-panel">
+        <div class="info-item">Selected: <span id="info-sel">3-Seater</span></div>
+        <div class="info-item">Position: <span id="info-pos">0, 0</span> in</div>
+        <div class="info-item">Rotation: <span id="info-rot">0</span>&deg;</div>
+        <div class="info-item">Wall Gap: <span id="info-clear">-</span></div>
+        <div class="info-item">Walls: <span id="info-room">20ft x 10ft</span></div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.0/dist/jquery.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script>
+    (function() {
+        // Collapsible sections
+        $('.section-header').on('click', function() {
+            var target = $('#' + $(this).data('target'));
+            var icon = $(this).find('.toggle-icon');
+            target.toggleClass('collapsed');
+            icon.toggleClass('rotated');
+        });
+
+        // Pin/Unpin panel
+        $('#btn-pin').on('click', function() {
+            var panel = $('#controls-panel');
+            var btn = $(this);
+            if (btn.hasClass('pinned')) {
+                btn.removeClass('pinned').html('&#128204; Unpin');
+                panel.addClass('unpinned');
+            } else {
+                btn.addClass('pinned').html('&#128204; Pin');
+                panel.removeClass('unpinned');
+            }
+        });
+
+        const container = document.getElementById('three-container');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x1a1a2e);
+
+        const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 1, 2000);
+        camera.position.set(250, 180, 250);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        container.appendChild(renderer.domElement);
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.06;
+        controls.maxPolarAngle = Math.PI * 0.4;
+        controls.minPolarAngle = 0.1;
+        controls.minDistance = 40;
+        controls.maxDistance = 600;
+        controls.target.set(120, 0, 60);
+        controls.enablePan = true;
+        controls.panSpeed = 1.0;
+        controls.mouseButtons = {
+            LEFT: THREE.MOUSE.ROTATE,
+            MIDDLE: THREE.MOUSE.DOLLY,
+            RIGHT: THREE.MOUSE.PAN
+        };
+
+        // Lighting
+        scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+        const sun = new THREE.DirectionalLight(0xffffff, 1.0);
+        sun.position.set(200, 300, 250);
+        sun.castShadow = true;
+        sun.shadow.mapSize.set(2048, 2048);
+        sun.shadow.camera.near = 10; sun.shadow.camera.far = 900;
+        sun.shadow.camera.left = -400; sun.shadow.camera.right = 400;
+        sun.shadow.camera.top = 400; sun.shadow.camera.bottom = -400;
+        scene.add(sun);
+        scene.add(new THREE.HemisphereLight(0x88aacc, 0x444422, 0.3));
+
+        // State
+        let wallDims = { width: 240, depth: 120, height: 120 };
+
+        let sofas = {
+            '3seat': { x: 0, z: 0, length: 84, width: 36, height: 34, rotation: 0, color: 0x6b4c3b, cushion: 0xc9a96e, label: '3-Seater', seats: 3 },
+            '2seat': { x: 0, z: 0, length: 60, width: 34, height: 32, rotation: 0, color: 0x2c5f6e, cushion: 0x7ec8c8, label: '2-Seater', seats: 2 }
+        };
+        let selectedSofa = '3seat';
+
+        let roomGroup = new THREE.Group();
+        let sofaGroups = { '3seat': new THREE.Group(), '2seat': new THREE.Group() };
+        scene.add(roomGroup);
+        scene.add(sofaGroups['3seat']);
+        scene.add(sofaGroups['2seat']);
+
+        function readWallInputs() {
+            wallDims.width = parseInt($('#wallWidth').val()) || 240;
+            wallDims.depth = parseInt($('#wallDepth').val()) || 120;
+            wallDims.height = parseInt($('#wallHeight').val()) || 120;
+        }
+
+        function readSofaInputs() {
+            const s = sofas[selectedSofa];
+            s.length = parseInt($('#sofaLength').val()) || s.length;
+            s.width = parseInt($('#sofaWidth').val()) || s.width;
+            s.height = parseInt($('#sofaHeight').val()) || s.height;
+        }
+
+        function populateSofaInputs() {
+            const s = sofas[selectedSofa];
+            $('#sofaLength').val(s.length).attr('max', wallDims.width - 4);
+            $('#sofaWidth').val(s.width).attr('max', wallDims.depth - 4);
+            $('#sofaHeight').val(s.height).attr('max', wallDims.height - 4);
+            $('#sofa-desc').text(s.label + ': ' + s.length + ' x ' + s.width + ' x ' + s.height + ' in');
+        }
+
+        // --- Build Room ---
+        function buildRoom() {
+            while (roomGroup.children.length > 0) { roomGroup.remove(roomGroup.children[0]); }
+            const W = wallDims.width, D = wallDims.depth, H = wallDims.height;
+
+            // Floor
+            const floorGeo = new THREE.PlaneGeometry(W + 40, D + 40);
+            const floorMat = new THREE.MeshStandardMaterial({ color: 0x5a4a3a, roughness: 0.92 });
+            const floor = new THREE.Mesh(floorGeo, floorMat);
+            floor.rotation.x = -Math.PI / 2;
+            floor.position.set(W / 2 - 10, 0, D / 2 - 10);
+            floor.receiveShadow = true;
+            floor.name = 'floor';
+            roomGroup.add(floor);
+
+            // Walls — use only box geometry (no separate planes to avoid z-fighting)
+            const wallT = 4;
+            const wallMat = new THREE.MeshStandardMaterial({ color: 0xc8bfb0, roughness: 0.75 });
+
+            // Back wall (z=0)
+            const backWall = new THREE.Mesh(new THREE.BoxGeometry(W, H, wallT), wallMat);
+            backWall.position.set(W / 2, H / 2, -wallT / 2);
+            backWall.castShadow = true;
+            backWall.receiveShadow = true;
+            roomGroup.add(backWall);
+
+            // Side wall (x=0)
+            const sideWall = new THREE.Mesh(new THREE.BoxGeometry(wallT, H, D), wallMat);
+            sideWall.position.set(-wallT / 2, H / 2, D / 2);
+            sideWall.castShadow = true;
+            sideWall.receiveShadow = true;
+            roomGroup.add(sideWall);
+
+            // Baseboard
+            const trimMat = new THREE.MeshStandardMaterial({ color: 0x3d2e1e, roughness: 0.5 });
+            const trimH = 4, trimT = 1.5;
+
+            const bTrim = new THREE.Mesh(new THREE.BoxGeometry(W, trimH, trimT), trimMat);
+            bTrim.position.set(W / 2, trimH / 2, trimT / 2);
+            roomGroup.add(bTrim);
+
+            const sTrim = new THREE.Mesh(new THREE.BoxGeometry(trimT, trimH, D), trimMat);
+            sTrim.position.set(trimT / 2, trimH / 2, D / 2);
+            roomGroup.add(sTrim);
+
+            // Basic floor grid (12in = 1ft) — always visible
+            const gridMat = new THREE.LineBasicMaterial({ color: 0x7a6a5a, transparent: true, opacity: 0.2 });
+            for (let x = 0; x <= W; x += 12) {
+                const pts = [new THREE.Vector3(x, 0.05, 0), new THREE.Vector3(x, 0.05, D)];
+                roomGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), gridMat));
+            }
+            for (let z = 0; z <= D; z += 12) {
+                const pts = [new THREE.Vector3(0, 0.05, z), new THREE.Vector3(W, 0.05, z)];
+                roomGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), gridMat));
+            }
+
+            // Top edge highlights
+            const edgeMat = new THREE.LineBasicMaterial({ color: 0xe94560 });
+            roomGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, H, 0), new THREE.Vector3(W, H, 0)]), edgeMat));
+            roomGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, H, 0), new THREE.Vector3(0, H, D)]), edgeMat));
+
+            controls.target.set(W / 2, 0, D / 3);
+        }
+
+        // --- Measurement Grid (1" lines, numbered every 5") ---
+        var measureGridGroup = new THREE.Group();
+        measureGridGroup.visible = false;
+        scene.add(measureGridGroup);
+
+        function buildMeasureGrid() {
+            while (measureGridGroup.children.length > 0) { measureGridGroup.remove(measureGridGroup.children[0]); }
+            const W = wallDims.width, D = wallDims.depth, H = wallDims.height;
+
+            const thinMat = new THREE.LineBasicMaterial({ color: 0xaaaaaa, transparent: true, opacity: 0.15 });
+            const thickMat = new THREE.LineBasicMaterial({ color: 0xdddddd, transparent: true, opacity: 0.4 });
+
+            // Floor grid — every 1 inch
+            for (var x = 0; x <= W; x++) {
+                var mat = (x % 5 === 0) ? thickMat : thinMat;
+                var pts = [new THREE.Vector3(x, 0.08, 0), new THREE.Vector3(x, 0.08, D)];
+                measureGridGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), mat));
+            }
+            for (var z = 0; z <= D; z++) {
+                var mat = (z % 5 === 0) ? thickMat : thinMat;
+                var pts = [new THREE.Vector3(0, 0.08, z), new THREE.Vector3(W, 0.08, z)];
+                measureGridGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), mat));
+            }
+
+            // Back wall grid (on z=0.5 plane) — every 5 inches only
+            for (var x = 0; x <= W; x += 5) {
+                var mat = (x % 10 === 0) ? thickMat : thinMat;
+                var pts = [new THREE.Vector3(x, 0, 0.5), new THREE.Vector3(x, H, 0.5)];
+                measureGridGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), mat));
+            }
+            for (var y = 0; y <= H; y += 5) {
+                var mat = (y % 10 === 0) ? thickMat : thinMat;
+                var pts = [new THREE.Vector3(0, y, 0.5), new THREE.Vector3(W, y, 0.5)];
+                measureGridGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), mat));
+            }
+
+            // Side wall grid (on x=0.5 plane) — every 5 inches only
+            for (var z = 0; z <= D; z += 5) {
+                var mat = (z % 10 === 0) ? thickMat : thinMat;
+                var pts = [new THREE.Vector3(0.5, 0, z), new THREE.Vector3(0.5, H, z)];
+                measureGridGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), mat));
+            }
+            for (var y = 0; y <= H; y += 5) {
+                var mat = (y % 10 === 0) ? thickMat : thinMat;
+                var pts = [new THREE.Vector3(0.5, y, 0), new THREE.Vector3(0.5, y, D)];
+                measureGridGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), mat));
+            }
+
+            // Number labels every 5 inches
+            function makeNumSprite(num) {
+                var canvas = document.createElement('canvas');
+                canvas.width = 64; canvas.height = 64;
+                var ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 40px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(String(num), 32, 32);
+                var tex = new THREE.CanvasTexture(canvas);
+                var mat = new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0.8 });
+                return new THREE.Sprite(mat);
+            }
+
+            // Floor X-axis numbers (along back wall)
+            for (var x = 5; x <= W; x += 5) {
+                var spr = makeNumSprite(x);
+                spr.position.set(x, 0.1, -3);
+                spr.scale.set(4, 4, 1);
+                measureGridGroup.add(spr);
+            }
+            // Floor Z-axis numbers (along side wall)
+            for (var z = 5; z <= D; z += 5) {
+                var spr = makeNumSprite(z);
+                spr.position.set(-3, 0.1, z);
+                spr.scale.set(4, 4, 1);
+                measureGridGroup.add(spr);
+            }
+            // Back wall Y-axis numbers
+            for (var y = 5; y <= H; y += 5) {
+                var spr = makeNumSprite(y);
+                spr.position.set(-3, y, 0.5);
+                spr.scale.set(4, 4, 1);
+                measureGridGroup.add(spr);
+            }
+
+            // --- Rulers along edges ---
+            var rulerColor = 0xf5c542;
+            var rulerMat = new THREE.MeshBasicMaterial({ color: rulerColor });
+            var tickMat = new THREE.LineBasicMaterial({ color: 0x222222 });
+            var rulerH = 2;
+            var rulerD = 3;
+
+            // Floor X-axis ruler (along back wall, at z=-rulerD)
+            var xRuler = new THREE.Mesh(new THREE.BoxGeometry(W, rulerH, rulerD), rulerMat);
+            xRuler.position.set(W / 2, rulerH / 2, -rulerD / 2 - 1);
+            measureGridGroup.add(xRuler);
+
+            // Ticks and labels on X ruler
+            for (var x = 0; x <= W; x++) {
+                var tickH = (x % 5 === 0) ? rulerH : rulerH * 0.5;
+                var pts = [new THREE.Vector3(x, 0, -1), new THREE.Vector3(x, tickH, -1)];
+                measureGridGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), tickMat));
+            }
+
+            // Floor Z-axis ruler (along side wall, at x=-rulerD)
+            var zRuler = new THREE.Mesh(new THREE.BoxGeometry(rulerD, rulerH, D), rulerMat);
+            zRuler.position.set(-rulerD / 2 - 1, rulerH / 2, D / 2);
+            measureGridGroup.add(zRuler);
+
+            // Ticks on Z ruler
+            for (var z = 0; z <= D; z++) {
+                var tickH = (z % 5 === 0) ? rulerH : rulerH * 0.5;
+                var pts = [new THREE.Vector3(-1, 0, z), new THREE.Vector3(-1, tickH, z)];
+                measureGridGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), tickMat));
+            }
+
+            // Vertical ruler on back wall left edge (x=0, z=0.5)
+            var yRuler = new THREE.Mesh(new THREE.BoxGeometry(rulerD, H, 1), rulerMat);
+            yRuler.position.set(-rulerD / 2 - 1, H / 2, 0.5);
+            measureGridGroup.add(yRuler);
+
+            // Ticks on Y ruler
+            for (var y = 0; y <= H; y++) {
+                var tickW = (y % 5 === 0) ? rulerD : rulerD * 0.4;
+                var pts = [new THREE.Vector3(-1, y, 0.5), new THREE.Vector3(-1 - tickW, y, 0.5)];
+                measureGridGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), tickMat));
+            }
+        }
+
+        // Checkbox handler
+        $('#chk-grid').on('change', function() {
+            var enabled = $(this).is(':checked');
+            if (enabled) {
+                buildMeasureGrid();
+                measureGridGroup.visible = true;
+            } else {
+                measureGridGroup.visible = false;
+            }
+        });
+
+        // --- Axis Rulers (X along back wall, Z along side wall, starting from 0 at corner) ---
+        var rulerGroup = new THREE.Group();
+        rulerGroup.visible = true;
+        scene.add(rulerGroup);
+
+        function buildAxisRulers() {
+            while (rulerGroup.children.length > 0) {
+                var c = rulerGroup.children[0];
+                if (c.isGroup) {
+                    while (c.children.length > 0) {
+                        var ch = c.children[0];
+                        if (ch.geometry) ch.geometry.dispose();
+                        if (ch.material) { if (ch.material.map) ch.material.map.dispose(); ch.material.dispose(); }
+                        c.remove(ch);
+                    }
+                }
+                rulerGroup.remove(c);
+            }
+
+            var rulerBg = new THREE.MeshBasicMaterial({ color: 0x3dd6d0 });
+            var tickMat = new THREE.LineBasicMaterial({ color: 0x111111 });
+
+            ['3seat', '2seat'].forEach(function(key) {
+                var s = sofas[key];
+                var L = s.length, W = s.width, H = s.height;
+                var legH = 3;
+                var seatH = H * 0.35;
+                var backH = H - seatH - legH;
+                var backD = Math.min(7, W * 0.2);
+                var rW = 2;  // ruler strip width
+                var rT = 0.8; // ruler strip thickness
+                var bbox = getSofaBBox(key);
+                var rot = ((s.rotation % 360) + 360) % 360;
+
+                var rulerContainer = new THREE.Group();
+
+                // --- Length ruler along front bottom edge (facing +Z) ---
+                var lBar = new THREE.Mesh(new THREE.BoxGeometry(L, rW, rT), rulerBg);
+                lBar.position.set(0, legH + rW / 2, W / 2 + rT / 2 + 0.1);
+                rulerContainer.add(lBar);
+
+                for (var i = 0; i <= L; i += 5) {
+                    var isMajor = (i % 10 === 0);
+                    var tickH = isMajor ? rW + 1.5 : rW + 0.5;
+                    var xPos = -L / 2 + i;
+                    var pts = [new THREE.Vector3(xPos, legH, W / 2 + rT + 0.2), new THREE.Vector3(xPos, legH + tickH, W / 2 + rT + 0.2)];
+                    rulerContainer.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), tickMat));
+
+                    // Compute world X position of this tick
+                    var worldVal;
+                    if (rot === 0) worldVal = Math.round(s.x + i);
+                    else if (rot === 180) worldVal = Math.round(s.x + L - i);
+                    else if (rot === 90) worldVal = Math.round(s.z + i);
+                    else worldVal = Math.round(s.z + L - i);
+
+                    var spr = makeRulerLabel(worldVal);
+                    spr.position.set(xPos, legH + rW + 2.5, W / 2 + rT + 0.3);
+                    spr.scale.set(4, 2.5, 1);
+                    rulerContainer.add(spr);
+                }
+
+                // --- Width ruler along right side bottom edge (facing +X) ---
+                var wBar = new THREE.Mesh(new THREE.BoxGeometry(rT, rW, W), rulerBg);
+                wBar.position.set(L / 2 + rT / 2 + 0.1, legH + rW / 2, 0);
+                rulerContainer.add(wBar);
+
+                for (var i = 0; i <= W; i += 5) {
+                    var isMajor = (i % 10 === 0);
+                    var tickH = isMajor ? rW + 1.5 : rW + 0.5;
+                    var zPos = -W / 2 + i;
+                    var pts = [new THREE.Vector3(L / 2 + rT + 0.2, legH, zPos), new THREE.Vector3(L / 2 + rT + 0.2, legH + tickH, zPos)];
+                    rulerContainer.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), tickMat));
+
+                    // Compute world Z position of this tick
+                    var worldVal;
+                    if (rot === 0) worldVal = Math.round(s.z + i);
+                    else if (rot === 180) worldVal = Math.round(s.z + W - i);
+                    else if (rot === 90) worldVal = Math.round(s.x + bbox.w - i);
+                    else worldVal = Math.round(s.x + i);
+
+                    var spr = makeRulerLabel(worldVal);
+                    spr.position.set(L / 2 + rT + 0.3, legH + rW + 2.5, zPos);
+                    spr.scale.set(4, 2.5, 1);
+                    rulerContainer.add(spr);
+                }
+
+                // --- Height ruler along left back edge (vertical, facing -X) ---
+                var hBar = new THREE.Mesh(new THREE.BoxGeometry(rT, H, rW), rulerBg);
+                hBar.position.set(-L / 2 - rT / 2 - 0.1, H / 2, -W / 2 + backD / 2);
+                rulerContainer.add(hBar);
+
+                for (var i = 0; i <= H; i += 5) {
+                    var isMajor = (i % 10 === 0);
+                    var tickW = isMajor ? 2.5 : 1.5;
+                    var pts = [new THREE.Vector3(-L / 2 - rT - 0.2, i, -W / 2 + backD / 2), new THREE.Vector3(-L / 2 - rT - 0.2 - tickW, i, -W / 2 + backD / 2)];
+                    rulerContainer.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), tickMat));
+
+                    var spr = makeRulerLabel(i);
+                    spr.position.set(-L / 2 - rT - tickW - 2.5, i, -W / 2 + backD / 2);
+                    spr.scale.set(4, 2.5, 1);
+                    rulerContainer.add(spr);
+                }
+
+                // Position and rotate the ruler container like the sofa
+                var bbox = getSofaBBox(key);
+                rulerContainer.rotation.y = s.rotation * Math.PI / 180;
+                rulerContainer.position.set(s.x + bbox.w / 2, 0, s.z + bbox.d / 2);
+                rulerGroup.add(rulerContainer);
+            });
+        }
+
+        function makeRulerLabel(num) {
+            var canvas = document.createElement('canvas');
+            canvas.width = 128; canvas.height = 64;
+            var ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#000000';
+            ctx.font = 'bold 36px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(num + '"', 64, 32);
+            var tex = new THREE.CanvasTexture(canvas);
+            var mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+            return new THREE.Sprite(mat);
+        }
+
+        $('#chk-ruler').on('change', function() {
+            var enabled = $(this).is(':checked');
+            if (enabled) {
+                buildAxisRulers();
+                rulerGroup.visible = true;
+            } else {
+                rulerGroup.visible = false;
+            }
+        });
+
+        // --- Build a sofa ---
+        function disposeGroup(group) {
+            while (group.children.length > 0) {
+                var child = group.children[0];
+                if (child.geometry) child.geometry.dispose();
+                if (child.material) {
+                    if (child.material.map) child.material.map.dispose();
+                    child.material.dispose();
+                }
+                group.remove(child);
+            }
+        }
+
+        function buildOneSofa(key, highlight) {
+            const group = sofaGroups[key];
+            disposeGroup(group);
+            const s = sofas[key];
+            const L = s.length, W = s.width, H = s.height;
+            const legH = 3;
+            const seatH = H * 0.35;
+            const backH = H - seatH - legH;
+            const armW = Math.min(6, L * 0.08);
+            const backD = Math.min(7, W * 0.2);
+            const numC = s.seats;
+
+            const baseColor = new THREE.Color(s.color);
+            const cushColor = new THREE.Color(s.cushion);
+
+            const baseMat = new THREE.MeshStandardMaterial({ color: baseColor, roughness: 0.75 });
+            const backMat = new THREE.MeshStandardMaterial({ color: baseColor.clone().multiplyScalar(0.8), roughness: 0.7 });
+            const armMat = new THREE.MeshStandardMaterial({ color: baseColor.clone().multiplyScalar(0.65), roughness: 0.7 });
+            const cushMat = new THREE.MeshStandardMaterial({ color: cushColor, roughness: 0.9 });
+            const pillowMat = new THREE.MeshStandardMaterial({ color: cushColor.clone().multiplyScalar(1.1), roughness: 0.9 });
+            const legMat = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.3, metalness: 0.6 });
+
+            // Selection ring
+            if (highlight) {
+                var ringGeo = new THREE.RingGeometry(Math.max(L, W) * 0.55, Math.max(L, W) * 0.58, 32);
+                var ringMat = new THREE.MeshBasicMaterial({ color: key === '3seat' ? 0xe94560 : 0x4ecdc4, side: THREE.DoubleSide, transparent: true, opacity: 0.6 });
+                var ring = new THREE.Mesh(ringGeo, ringMat);
+                ring.rotation.x = -Math.PI / 2;
+                ring.position.set(0, 0.2, 0);
+                group.add(ring);
+            }
+
+            // Seat
+            var seat = new THREE.Mesh(new THREE.BoxGeometry(L, seatH, W), baseMat);
+            seat.position.set(0, legH + seatH / 2, 0);
+            seat.castShadow = true; seat.receiveShadow = true;
+            group.add(seat);
+
+            // Back
+            var back = new THREE.Mesh(new THREE.BoxGeometry(L - armW * 2, backH, backD), backMat);
+            back.position.set(0, legH + seatH + backH / 2, -W / 2 + backD / 2);
+            back.castShadow = true;
+            group.add(back);
+
+            // Arms
+            var armGeo = new THREE.BoxGeometry(armW, backH * 0.7, W);
+            var lArm = new THREE.Mesh(armGeo, armMat);
+            lArm.position.set(-L / 2 + armW / 2, legH + seatH + backH * 0.35, 0);
+            lArm.castShadow = true;
+            group.add(lArm);
+            var rArm = new THREE.Mesh(armGeo.clone(), armMat);
+            rArm.position.set(L / 2 - armW / 2, legH + seatH + backH * 0.35, 0);
+            rArm.castShadow = true;
+            group.add(rArm);
+
+            // Seat cushions
+            var gap = 1.5;
+            var cW = (L - armW * 2 - gap * (numC + 1)) / numC;
+            var cH = 5;
+            var cD = W - backD - 4;
+            for (var i = 0; i < numC; i++) {
+                var c = new THREE.Mesh(new THREE.BoxGeometry(cW, cH, cD), cushMat);
+                var cx = -L / 2 + armW + gap + cW / 2 + i * (cW + gap);
+                c.position.set(cx, legH + seatH + cH / 2, backD / 2 - 0.5);
+                c.castShadow = true;
+                group.add(c);
+            }
+
+            // Back pillows
+            var pW = cW * 0.85;
+            var pH = backH * 0.55;
+            var pD = backD * 0.5;
+            for (var i = 0; i < numC; i++) {
+                var p = new THREE.Mesh(new THREE.BoxGeometry(pW, pH, pD), pillowMat);
+                var px = -L / 2 + armW + gap + cW / 2 + i * (cW + gap);
+                p.position.set(px, legH + seatH + cH + pH / 2, -W / 2 + backD + pD / 2 + 1);
+                p.castShadow = true;
+                group.add(p);
+            }
+
+            // Legs
+            var legGeo = new THREE.CylinderGeometry(1.2, 1.2, legH, 8);
+            var legPositions = [[-L/2+4, -W/2+4], [L/2-4, -W/2+4], [-L/2+4, W/2-4], [L/2-4, W/2-4]];
+            legPositions.forEach(function(lp) {
+                var leg = new THREE.Mesh(legGeo, legMat);
+                leg.position.set(lp[0], legH / 2, lp[1]);
+                leg.castShadow = true;
+                group.add(leg);
+            });
+
+            // Dimension labels — painted on sofa surfaces as flat planes
+            function makeTextPlane(text, width, height) {
+                var canvas = document.createElement('canvas');
+                canvas.width = 512;
+                canvas.height = 128;
+                var ctx = canvas.getContext('2d');
+                ctx.clearRect(0, 0, 512, 128);
+                ctx.fillStyle = 'rgba(255,255,255,0.92)';
+                ctx.font = 'bold 64px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(text, 256, 64);
+                var texture = new THREE.CanvasTexture(canvas);
+                texture.needsUpdate = true;
+                var mat = new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false });
+                var geo = new THREE.PlaneGeometry(width, height);
+                var mesh = new THREE.Mesh(geo, mat);
+                return mesh;
+            }
+
+            var seatTop = legH + seatH + cH;
+            var frontZ = W / 2;
+            var sideX = L / 2;
+            var backY = legH + seatH + backH * 0.5;
+
+            // Length label on FRONT face of seat (facing +Z)
+            var lblFront = makeTextPlane('Length=' + L + '"', L * 0.6, seatH * 0.7);
+            lblFront.position.set(0, legH + seatH / 2, frontZ + 0.2);
+            group.add(lblFront);
+
+            // Width label on RIGHT side face (facing +X)
+            var lblSide = makeTextPlane('Width=' + W + '"', W * 0.6, seatH * 0.7);
+            lblSide.rotation.y = Math.PI / 2;
+            lblSide.position.set(sideX + 0.2, legH + seatH / 2, 0);
+            group.add(lblSide);
+
+            // Height label on LEFT side of backrest (facing -X)
+            var lblLeft = makeTextPlane('Height=' + H + '"', backH * 0.7, backH * 0.4);
+            lblLeft.rotation.y = -Math.PI / 2;
+            lblLeft.position.set(-sideX - 0.2, backY, -W / 2 + backD / 2);
+            group.add(lblLeft);
+
+            // Sofa name on top of seat
+            var lblName = makeTextPlane(s.label, L * 0.4, 8);
+            lblName.rotation.x = -Math.PI / 2;
+            lblName.position.set(0, seatTop + 0.3, W * 0.15);
+            group.add(lblName);
+
+            updateSofaTransform(key);
+        }
+
+        function getSofaBBox(key) {
+            var s = sofas[key];
+            var r = ((s.rotation % 360) + 360) % 360;
+            if (r === 0 || r === 180) return { w: s.length, d: s.width };
+            return { w: s.width, d: s.length };
+        }
+
+        function updateSofaTransform(key) {
+            var s = sofas[key];
+            var bbox = getSofaBBox(key);
+            var group = sofaGroups[key];
+            group.rotation.y = s.rotation * Math.PI / 180;
+            group.position.set(s.x + bbox.w / 2, 0, s.z + bbox.d / 2);
+            if (rulerGroup.visible) scheduleRulerRebuild();
+        }
+
+        var _rulerTimer = null;
+        function scheduleRulerRebuild() {
+            if (_rulerTimer) return;
+            _rulerTimer = setTimeout(function() { _rulerTimer = null; buildAxisRulers(); }, 80);
+        }
+
+        function boxesOverlap(ax, az, aw, ad, bx, bz, bw, bd) {
+            return ax < bx + bw && ax + aw > bx && az < bz + bd && az + ad > bz;
+        }
+
+        // Store last valid positions
+        var lastValid = {
+            '3seat': { x: 0, z: 0 },
+            '2seat': { x: 0, z: 0 }
+        };
+
+        function clampSofa(key) {
+            var s = sofas[key];
+            var bbox = getSofaBBox(key);
+            var margin = 2;
+
+            // Clamp to walls
+            s.x = Math.max(margin, Math.min(s.x, wallDims.width - bbox.w - margin));
+            s.z = Math.max(margin, Math.min(s.z, wallDims.depth - bbox.d - margin));
+
+            // Check overlap with other sofa
+            var otherKey = (key === '3seat') ? '2seat' : '3seat';
+            var other = sofas[otherKey];
+            var otherBbox = getSofaBBox(otherKey);
+            var gap = 2;
+
+            if (boxesOverlap(s.x - gap, s.z - gap, bbox.w + gap*2, bbox.d + gap*2, other.x, other.z, otherBbox.w, otherBbox.d)) {
+                // Try to resolve by sliding along each axis independently
+                var resolved = false;
+
+                // Try keeping new X, revert Z
+                var tryX = s.x, tryZ = lastValid[key].z;
+                if (!boxesOverlap(tryX - gap, tryZ - gap, bbox.w + gap*2, bbox.d + gap*2, other.x, other.z, otherBbox.w, otherBbox.d)) {
+                    s.x = tryX; s.z = tryZ; resolved = true;
+                }
+
+                if (!resolved) {
+                    // Try keeping new Z, revert X
+                    tryX = lastValid[key].x; tryZ = s.z;
+                    if (!boxesOverlap(tryX - gap, tryZ - gap, bbox.w + gap*2, bbox.d + gap*2, other.x, other.z, otherBbox.w, otherBbox.d)) {
+                        s.x = tryX; s.z = tryZ; resolved = true;
+                    }
+                }
+
+                if (!resolved) {
+                    // Revert both — don't allow the move
+                    s.x = lastValid[key].x;
+                    s.z = lastValid[key].z;
+                }
+            }
+
+            // Save valid position
+            lastValid[key].x = s.x;
+            lastValid[key].z = s.z;
+        }
+
+        function getWallClearance(key) {
+            var s = sofas[key];
+            var bbox = getSofaBBox(key);
+            return Math.min(s.x, s.z, wallDims.width - s.x - bbox.w, wallDims.depth - s.z - bbox.d);
+        }
+
+        function rebuildAll() {
+            buildOneSofa('3seat', selectedSofa === '3seat');
+            buildOneSofa('2seat', selectedSofa === '2seat');
+            updateInfo();
+        }
+
+        function idealPositions() {
+            readWallInputs();
+            // 3-seater centered on back wall
+            sofas['3seat'].rotation = 0;
+            var bb3 = getSofaBBox('3seat');
+            sofas['3seat'].x = (wallDims.width - bb3.w) / 2;
+            sofas['3seat'].z = 4;
+            lastValid['3seat'].x = sofas['3seat'].x;
+            lastValid['3seat'].z = sofas['3seat'].z;
+            clampSofa('3seat');
+
+            // 2-seater against side wall, rotated 90
+            sofas['2seat'].rotation = 90;
+            var bb2 = getSofaBBox('2seat');
+            sofas['2seat'].x = 4;
+            sofas['2seat'].z = (wallDims.depth - bb2.d) / 2;
+            lastValid['2seat'].x = sofas['2seat'].x;
+            lastValid['2seat'].z = sofas['2seat'].z;
+            clampSofa('2seat');
+
+            rebuildAll();
+        }
+
+        function centerOnWall() {
+            var s = sofas[selectedSofa];
+            var bbox = getSofaBBox(selectedSofa);
+            s.x = (wallDims.width - bbox.w) / 2;
+            s.z = 4;
+            clampSofa(selectedSofa);
+            rebuildAll();
+        }
+
+        function snapToWall() {
+            var s = sofas[selectedSofa];
+            var g = 3;
+            var distBack = s.z;
+            var distSide = s.x;
+            if (distBack <= distSide) {
+                s.z = g;
+            } else {
+                s.x = g;
+            }
+            clampSofa(selectedSofa);
+            rebuildAll();
+        }
+
+        function fitCorner() {
+            var s = sofas[selectedSofa];
+            s.x = 3; s.z = 3;
+            clampSofa(selectedSofa);
+            rebuildAll();
+        }
+
+        function rotateBy(deg) {
+            sofas[selectedSofa].rotation = (sofas[selectedSofa].rotation + deg + 360) % 360;
+            clampSofa(selectedSofa);
+            rebuildAll();
+        }
+
+        function updateInfo() {
+            var s = sofas[selectedSofa];
+            $('#info-sel').text(s.label);
+            $('#info-pos').text(Math.round(s.x) + ', ' + Math.round(s.z));
+            $('#info-rot').text(s.rotation);
+            var wFt = (wallDims.width / 12).toFixed(1);
+            var dFt = (wallDims.depth / 12).toFixed(1);
+            $('#info-room').text(wFt + 'ft x ' + dFt + 'ft');
+            var c = getWallClearance(selectedSofa);
+            $('#info-clear').text(Math.round(c) + ' in');
+            $('#sofa-desc').text(s.label + ': ' + s.length + ' x ' + s.width + ' x ' + s.height + ' in');
+        }
+
+        // Clamp camera inside room bounds
+        function clampCamera() {
+            var W = wallDims.width, D = wallDims.depth, H = wallDims.height;
+            camera.position.x = Math.max(5, Math.min(camera.position.x, W + 60));
+            camera.position.z = Math.max(5, Math.min(camera.position.z, D + 80));
+            controls.target.x = Math.max(0, Math.min(controls.target.x, W));
+            controls.target.z = Math.max(0, Math.min(controls.target.z, D));
+            controls.target.y = Math.max(0, Math.min(controls.target.y, H));
+        }
+
+        // --- Sofa selection ---
+        function selectSofa(key) {
+            selectedSofa = key;
+            $('.sofa-tab').removeClass('active-3seat active-2seat');
+            $('#tab-' + key).addClass(key === '3seat' ? 'active-3seat' : 'active-2seat');
+            populateSofaInputs();
+            rebuildAll();
+        }
+
+        $('#tab-3seat').on('click', function() { selectSofa('3seat'); });
+        $('#tab-2seat').on('click', function() { selectSofa('2seat'); });
+
+        // --- Dragging ---
+        var raycaster = new THREE.Raycaster();
+        var pointer = new THREE.Vector2();
+        var floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+        var isDragging = false;
+        var dragKey = null;
+        var dragOffset = new THREE.Vector3();
+
+        function getFloorPoint(e) {
+            var rect = renderer.domElement.getBoundingClientRect();
+            pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+            raycaster.setFromCamera(pointer, camera);
+            var pt = new THREE.Vector3();
+            raycaster.ray.intersectPlane(floorPlane, pt);
+            return pt;
+        }
+
+        function hitWhichSofa(e) {
+            var rect = renderer.domElement.getBoundingClientRect();
+            pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+            raycaster.setFromCamera(pointer, camera);
+            var keys = ['3seat', '2seat'];
+            for (var i = 0; i < keys.length; i++) {
+                if (raycaster.intersectObjects(sofaGroups[keys[i]].children, true).length > 0) return keys[i];
+            }
+            return null;
+        }
+
+        renderer.domElement.addEventListener('pointerdown', function(e) {
+            if (e.button !== 0) return;
+            var hit = hitWhichSofa(e);
+            if (hit) {
+                selectSofa(hit);
+                isDragging = true;
+                dragKey = hit;
+                controls.enabled = false;
+                var fp = getFloorPoint(e);
+                var bbox = getSofaBBox(hit);
+                var s = sofas[hit];
+                dragOffset.set(fp.x - (s.x + bbox.w / 2), 0, fp.z - (s.z + bbox.d / 2));
+                renderer.domElement.style.cursor = 'grabbing';
+            }
+        });
+
+        renderer.domElement.addEventListener('pointermove', function(e) {
+            if (isDragging && dragKey) {
+                var fp = getFloorPoint(e);
+                if (fp) {
+                    var s = sofas[dragKey];
+                    var bbox = getSofaBBox(dragKey);
+                    s.x = fp.x - dragOffset.x - bbox.w / 2;
+                    s.z = fp.z - dragOffset.z - bbox.d / 2;
+                    clampSofa(dragKey);
+                    updateSofaTransform(dragKey);
+                    updateInfo();
+                }
+            } else {
+                if (!_hoverTimer) {
+                    _hoverTimer = setTimeout(function() {
+                        _hoverTimer = null;
+                        renderer.domElement.style.cursor = hitWhichSofa(e) ? 'grab' : 'default';
+                    }, 50);
+                }
+            }
+        });
+        var _hoverTimer = null;
+
+        renderer.domElement.addEventListener('pointerup', function() {
+            if (isDragging) {
+                isDragging = false;
+                controls.enabled = true;
+                renderer.domElement.style.cursor = 'default';
+                rebuildAll();
+                dragKey = null;
+            }
+        });
+
+        // Keyboard — move relative to camera view direction
+        var _keyMoveActive = false;
+        $(document).on('keydown', function(e) {
+            if ($(e.target).is('input,select')) return;
+            var step = e.shiftKey ? 5 : 1;
+            var s = sofas[selectedSofa];
+            var moved = false;
+
+            // Get camera forward and right vectors projected on floor (XZ plane)
+            var forward = new THREE.Vector3();
+            camera.getWorldDirection(forward);
+            forward.y = 0;
+            forward.normalize();
+
+            var right = new THREE.Vector3();
+            right.crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
+
+            var dx = 0, dz = 0;
+            if (e.key === 'ArrowUp') { dx += forward.x * step; dz += forward.z * step; moved = true; }
+            else if (e.key === 'ArrowDown') { dx -= forward.x * step; dz -= forward.z * step; moved = true; }
+            else if (e.key === 'ArrowLeft') { dx -= right.x * step; dz -= right.z * step; moved = true; }
+            else if (e.key === 'ArrowRight') { dx += right.x * step; dz += right.z * step; moved = true; }
+
+            if (moved) {
+                e.preventDefault();
+                _keyMoveActive = true;
+                s.x += dx;
+                s.z += dz;
+                clampSofa(selectedSofa);
+                updateSofaTransform(selectedSofa);
+                updateInfo();
+            }
+        });
+
+        $(document).on('keyup', function(e) {
+            if (_keyMoveActive && ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].indexOf(e.key) >= 0) {
+                _keyMoveActive = false;
+                rebuildAll();
+            }
+        });
+
+        // Buttons
+        $('#btn-reset').on('click', idealPositions);
+        $('#btn-center').on('click', centerOnWall);
+        $('#btn-snap').on('click', snapToWall);
+        $('#btn-corner').on('click', fitCorner);
+        $('#btn-rot-left').on('click', function() { rotateBy(-90); });
+        $('#btn-rot-right').on('click', function() { rotateBy(90); });
+
+        // Wall input change
+        $('#wallWidth, #wallDepth, #wallHeight').on('change', function() {
+            readWallInputs();
+
+            // Clamp both sofas dimensions if they now exceed room
+            ['3seat', '2seat'].forEach(function(key) {
+                var s = sofas[key];
+                if (s.length > wallDims.width - 4) s.length = wallDims.width - 4;
+                if (s.width > wallDims.depth - 4) s.width = wallDims.depth - 4;
+                if (s.height > wallDims.height - 4) s.height = wallDims.height - 4;
+            });
+            populateSofaInputs();
+
+            buildRoom();
+            if ($('#chk-grid').is(':checked')) buildMeasureGrid();
+            if ($('#chk-ruler').is(':checked')) buildAxisRulers();
+            clampSofa('3seat'); clampSofa('2seat');
+            rebuildAll();
+        });
+
+        // Sofa dimension input change — clamp to room size
+        $('#sofaLength, #sofaWidth, #sofaHeight').on('change', function() {
+            var s = sofas[selectedSofa];
+            var maxLength = wallDims.width - 4;
+            var maxWidth = wallDims.depth - 4;
+
+            var inputL = parseInt($('#sofaLength').val()) || s.length;
+            var inputW = parseInt($('#sofaWidth').val()) || s.width;
+            var inputH = parseInt($('#sofaHeight').val()) || s.height;
+
+            // Clamp length and width so sofa fits in room in at least one orientation
+            if (inputL > maxLength) inputL = maxLength;
+            if (inputW > maxWidth) inputW = maxWidth;
+            // Height cannot exceed wall height
+            if (inputH > wallDims.height - 4) inputH = wallDims.height - 4;
+
+            s.length = inputL;
+            s.width = inputW;
+            s.height = inputH;
+
+            // Update input fields to reflect clamped values
+            $('#sofaLength').val(s.length);
+            $('#sofaWidth').val(s.width);
+            $('#sofaHeight').val(s.height);
+
+            clampSofa(selectedSofa);
+            rebuildAll();
+            populateSofaInputs();
+        });
+
+
+        window.addEventListener('resize', function() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // Animate
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            clampCamera();
+            renderer.render(scene, camera);
+        }
+
+        // Init
+        readWallInputs();
+        buildRoom();
+        buildMeasureGrid();
+        measureGridGroup.visible = true;
+        buildAxisRulers();
+        rulerGroup.visible = true;
+        populateSofaInputs();
+        idealPositions();
+        animate();
+    })();
+    </script>
+</body>
+</html>
