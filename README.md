@@ -1,5 +1,7 @@
 # 3D Sofa Room Planner
 
+**Live Demo:** [https://mshingote.github.io/sofa-room-planner/](https://mshingote.github.io/sofa-room-planner/)
+
 Free browser-based tool to visualize sofa placement in a room before buying. Enter your room and sofa dimensions in inches, drag sofas to position them, and check wall clearance — all in interactive 3D.
 
 ## Features
